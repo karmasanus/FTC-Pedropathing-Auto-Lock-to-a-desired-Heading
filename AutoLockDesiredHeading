@@ -1,0 +1,125 @@
+package org.firstinspires.ftc.teamcode.pedroPathing;
+
+import com.pedropathing.geometry.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.bylazar.configurables.annotations.Configurable;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.pedropathing.follower.Follower;
+
+@Configurable
+@TeleOp
+public class AutoLockDesiredHeading extends OpMode {
+    private Follower follower;
+    private boolean automatedDrive = false;
+    public double targetXR = 145;
+    public double targetXC = 0;
+    public double targetYC = 158.5;
+    public double targetXF = 0;
+    public double targetYF = 135.5;
+    private boolean automatedDriveR = false;
+    private boolean close = true;
+    double targetHeading = 0;
+    double targetHeadingR = 0;
+
+    @Override
+    public void init() {
+
+        /// START POS
+        follower = Constants.createFollower(hardwareMap);
+        follower.setStartingPose(new Pose(56, 8, Math.toRadians(90)));
+
+    }
+
+    @Override
+    public void start() {
+
+        follower.startTeleopDrive(true);
+        follower.setMaxPower(0.85);
+        
+    }
+
+    @Override
+    public void loop() {
+
+        if (gamepad1.dpad_up) {
+            close = false;
+        }
+        if (gamepad1.dpad_down) {
+            close = true;
+        }
+
+        follower.update();
+
+        double dx = targetXC - follower.getPose().getX();
+        double dx2 = targetXF - follower.getPose().getX();
+        double dy2 = targetYF - follower.getPose().getY();
+        double dy = targetYC - follower.getPose().getY();
+
+        double dxR = targetXR - follower.getPose().getX();
+        double dx2R = targetXR - follower.getPose().getX();
+        double dy2R = targetYF - follower.getPose().getY();
+        double dyR = targetYC - follower.getPose().getY();
+
+        if (close) {
+            targetHeading = Math.atan2(dy, dx);
+            targetHeadingR = Math.atan2(dyR,dxR);
+        }
+        else if (!close) {
+            targetHeading = Math.atan2(dy2, dx2);
+            targetHeadingR = Math.atan2(dy2R, dx2R);
+        }
+
+        double headingerror = Math.toDegrees(targetHeading) - Math.toDegrees(follower.getPose().getHeading());
+
+        double headingerrorR = Math.toDegrees(targetHeadingR) - Math.toDegrees(follower.getPose().getHeading());
+
+        follower.setTeleOpDrive(
+                -gamepad1.left_stick_y,
+                -gamepad1.left_stick_x,
+                -gamepad1.right_stick_x,
+                true // Robot Centric
+        );
+
+        if(gamepad1.dpadLeftWasPressed())
+            automatedDrive = true;
+
+        if (automatedDrive) {
+            follower.setTeleOpDrive(-gamepad1.left_stick_y,
+                    -gamepad1.left_stick_x, headingerror / 100, true);
+            if (gamepad1.squareWasPressed()) {
+                follower.setTeleOpDrive(
+                        -gamepad1.left_stick_y,
+                        -gamepad1.left_stick_x,
+                        -gamepad1.right_stick_x,
+                        true // Robot Centric
+                );
+                automatedDrive = false;
+            }
+        }
+
+        if(gamepad1.dpadRightWasPressed())
+            automatedDriveR = true;
+
+        if (automatedDriveR) {
+            follower.setTeleOpDrive(-gamepad1.left_stick_y,
+                    -gamepad1.left_stick_x, headingerrorR / 100, true);
+            if (gamepad1.squareWasPressed()) {
+                follower.setTeleOpDrive(
+                        -gamepad1.left_stick_y,
+                        -gamepad1.left_stick_x,
+                        -gamepad1.right_stick_x,
+                        true // Robot Centric
+                );
+                automatedDriveR = false;
+            }
+        }
+
+        telemetry.addData("Close:",close);
+        telemetry.addData("Target Heading Error Blue:", headingerror);
+        telemetry.addData("Target Heading Error Red:", headingerrorR);
+        telemetry.addData("Target Heading :", Math.toDegrees(targetHeading));
+        telemetry.update();
+
+    }
+}
